@@ -23,9 +23,19 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Unpack project zip if the repo contains one
+        run: |
+          shopt -s nullglob
+          if ! find . -maxdepth 5 -name 'settings.gradle*' -not -path './.git/*' | grep -q .; then
+            for z in ./*.zip; do
+              echo "Unpacking $z"
+              unzip -q -o "$z" -d _unzipped
+            done
+          fi
+
       - name: Locate Android project
         run: |
-          SETTINGS="$(find . -maxdepth 5 \( -name settings.gradle.kts -o -name settings.gradle \) -not -path '*/node_modules/*' | while read f; do d="$(dirname "$f")"; if [ -f "$d/app/build.gradle.kts" ] || [ -f "$d/app/build.gradle" ]; then echo "$d"; break; fi; done)"
+          SETTINGS="$(find . -maxdepth 5 \( -name settings.gradle.kts -o -name settings.gradle \) -not -path '*/node_modules/*' -not -path './.git/*' | while read f; do d="$(dirname "$f")"; if [ -f "$d/app/build.gradle.kts" ] || [ -f "$d/app/build.gradle" ]; then echo "$d"; break; fi; done)"
           if [ -z "$SETTINGS" ]; then
             echo "Could not find an Android project (settings.gradle + app/build.gradle). Repository layout:"
             find . -maxdepth 4 -not -path './.git/*' | head -80
